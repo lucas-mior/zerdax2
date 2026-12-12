@@ -55,7 +55,7 @@ static char *signal_names[] = {
 #endif
 
 #define XX(NAME) [NAME] = #NAME
-static char *error_names[] = {
+static UNUSED char *error_names[] = {
     XX(EPERM),
     XX(ENOENT),
     XX(ESRCH),
@@ -70,7 +70,9 @@ static char *error_names[] = {
     XX(ENOMEM),
     XX(EACCES),
     XX(EFAULT),
+#if defined(ENOTBLK)
     XX(ENOTBLK),
+#endif
     XX(EBUSY),
     XX(EEXIST),
     XX(EXDEV),
@@ -81,7 +83,9 @@ static char *error_names[] = {
     XX(ENFILE),
     XX(EMFILE),
     XX(ENOTTY),
+#if defined(ETXTBSY)
     XX(ETXTBSY),
+#endif
     XX(EFBIG),
     XX(ENOSPC),
     XX(ESPIPE),
@@ -373,6 +377,7 @@ getopt_long(
 
 void *
 memchr64(void *pointer, int32 value, int64 size) {
+    void *p;
     if (DEBUGGING) {
         if (size < 0) {
             error("Error: Invalid size = %lld\n", size);
@@ -382,7 +387,11 @@ memchr64(void *pointer, int32 value, int64 size) {
     if (size == 0) {
         return NULL;
     }
-    return memchr(pointer, value, (size_t)size);
+
+    if ((p = memchr(pointer, value, (size_t)size))) {
+        ASSERT_GE_VAR(p, pointer);
+    }
+    return p;
 }
 
 int
@@ -1019,20 +1028,20 @@ test_cmd_exists(char *command) {
 #define ENUM_NAME WeekDay
 #define ENUM_BITFLAGS 0
 #define ENUM_PREFIX_ WEEK_DAY_
-#define ENUM_FIELDS \
-    XX(WEEK_DAY_SUNDAY, "sunday")  \
-    XX(WEEK_DAY_MONDAY, "monday")  \
+#define ENUM_FIELDS                 \
+    XX(WEEK_DAY_SUNDAY, "sunday")   \
+    XX(WEEK_DAY_MONDAY, "monday")   \
     XX(WEEK_DAY_TUESDAY, "tuesday") \
-    XX(WEEK_DAY_WEDNESDAY)         \
-    XX(WEEK_DAY_THURSDAY)          \
-    XX(WEEK_DAY_FRIDAY, "friday")  \
+    XX(WEEK_DAY_WEDNESDAY)          \
+    XX(WEEK_DAY_THURSDAY)           \
+    XX(WEEK_DAY_FRIDAY, "friday")   \
     XX(WEEK_DAY_SATURDAY, "saturday")
 #include "xenums.c"
 
 #define ENUM_NAME PowerOfTwo
 #define ENUM_BITFLAGS 1
 #define ENUM_PREFIX_ POWER_OF2_
-#define ENUM_FIELDS \
+#define ENUM_FIELDS       \
     XX(POWER_OF2_ONE)     \
     XX(POWER_OF2_TWO)     \
     XX(POWER_OF2_FOUR)    \

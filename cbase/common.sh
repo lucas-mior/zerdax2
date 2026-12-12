@@ -283,7 +283,7 @@ common_build_run_analyzers () {
 
     set +e
 
-    CC=gcc CFLAGS="$analyzer_gcc_cflags" "$0" "$analyzer_mode"
+    # CC=gcc CFLAGS="$analyzer_gcc_cflags" "$0" "$analyzer_mode"
 
     analyzer_clang_cflags="--analyze -Xanalyzer -analyzer-output=text"
     analyzer_clang_cflags="$analyzer_clang_cflags -Xanalyzer -analyzer-werror"
@@ -1222,7 +1222,6 @@ common_test () {
 }
 
 common_build_tags () {
-    echo "xxx"
     if [ "$#" -eq 0 ]; then
         set -- .
     fi

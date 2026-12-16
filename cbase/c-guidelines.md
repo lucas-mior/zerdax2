@@ -402,6 +402,44 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
   ```
 
 ## Function declarations
+Keep the function qualifier (such as `CY_PUBLIC`, `CY_SHARED` or `static`),
+return type, function name and at least the first parameter on the same line
+in function declarations (prototypes). Prefer fitting the whole declaration
+on one line. Otherwise, break between parameters and align the continuation
+lines with the first parameter, following the function-call wrapping rules
+in `c-format.md`.
+
+Only break before the first parameter if the preferred layout cannot fit
+within the configured column limit (80 columns normally, 100 in `cecup/src/`),
+including the indentation and alignment of subsequent parameters. This rule
+(`FMT-FUNC-DECL-FIRST`) does not change the separate return-type line used
+in function definitions.
+
+```c
+// bad
+static int32
+cy_simulation_outcome_status(int32, CySimulationResult *, bool);
+
+// good
+static int32 cy_simulation_outcome_status(int32, CySimulationResult *, bool);
+```
+
+In standalone function declarations, omit parameter names for types that occur
+only once in the parameter list. If a type occurs two or more times, name all
+parameters of that type, even when they are not adjacent. Definitions, function
+pointer typedefs and callback parameter lists are not subject to this rule.
+Keep names required by another part of the declaration (such as an array bound).
+`STYLE-DECL-PARAM-NAME` compares the written types, including pointer depth
+and qualifiers, ignoring whitespace, comments and declarator names. It does
+not resolve typedef aliases or expand macros. Declarations that cannot be
+parsed reliably, such as those spanning preprocessor directives, are skipped.
+
+```c
+static void function1(char *, int32);
+static void function2(char *name, char *other);
+static void function3(char *, int32 count, int32 cap);
+```
+
 Most functions don't need to have an extra declaration, only the definition will
 suffice. Properly order the functions in a file so that extra declarations
 aren't needed. For functions that do need an extra pre declaration, put the
@@ -566,6 +604,13 @@ In general, we must always know the lengths of our strings:
 
 In general, pass `char *string` and `int32 string_len` around. Also use this
 convention in struct definitions.
+
+In function declarations, definition headers, and calls, put related adjacent
+parameters or arguments on the same line. If they span lines, put each one
+alone on its line. This includes a string and its `<string>_len`, a value and
+`LENGTH(value)`, and a string with `opt_strlen32(string)` or
+`strlen32(string)`. The same layout rule applies to other related names, such
+as `items`/`nitems`, `axis_x`/`axis_y`, and `box_width`/`box_height`.
 
 ### Public name/path APIs with optional explicit lengths
 
@@ -1245,8 +1290,8 @@ result encodes an error number.
           symbols_equal = src_name == dst_name;
           break;
       }
-      symbols_equal = STREQUAL(src_name, strlen32(src_name), dst_name,
-                               strlen32(dst_name));
+      symbols_equal = STREQUAL(src_name, strlen32(src_name),
+                               dst_name, strlen32(dst_name));
   } while (0);
   if (symbols_equal) {
       return;
@@ -1260,8 +1305,8 @@ result encodes an error number.
       if (src_name == dst_name) {
           return;
       }
-  } else if (STREQUAL(src_name, strlen32(src_name), dst_name,
-                      strlen32(dst_name))) {
+  } else if (STREQUAL(src_name, strlen32(src_name),
+                      dst_name, strlen32(dst_name))) {
       return;
   }
   ```
@@ -1961,8 +2006,15 @@ appropriate cbase/ C file.
 
   // good
   ASSERT_LE(operation(), 0);
-  ASSERT_EQ(other_operation(), 0);
+  RUN(other_operation());
   ```
+  For fatal status checks, use `RUN(function_call())` instead of assigning
+  the result to `status` and then calling `ASSERT_EQ(status, 0)`.
+  In cystemas, use `CY_RUN(function_call())` instead. `RUN` rejects any
+  nonzero status; `CY_RUN` rejects negative statuses only. Both terminate on
+  failure even in non-debugging builds. Preserve an explicit equality check
+  if exact zero is itself the property under test, rather than a success check.
+  `csanecheck` reports the assignment/assertion pattern as `STYLE-STATUS-RUN`.
   Keep a status variable when the value has an independent lifetime: for
   example, when it is used more than once after an assignment, needed across
   control-flow paths, returned through an output parameter, or retained for

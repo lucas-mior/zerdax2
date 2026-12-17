@@ -25,8 +25,9 @@ typedef struct Group {
 static Group *first = NULL;
 static Group *last = NULL;
 
-int32 lines_bundle(int32 [][LINE_FIELDS], int32 [][LINE_FIELDS], int32, int32 );
-static int32 compare(void *, void *);
+int32 lines_bundle(int32 lines[][LINE_FIELDS], int32 bundled[][LINE_FIELDS],
+                   int32 nlines, int32 min_distance0);
+static int32 compare(void *a, void *b);
 static int32 median(int32 *, int32);
 static void append(Group *, int32 [LINE_FIELDS]);
 static void groups_append(int32 [LINE_FIELDS]);

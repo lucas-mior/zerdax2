@@ -6,8 +6,8 @@
 #include "c_declarations.h"
 
 static inline int32 minimum(int32 [4]);
-static bool segments_intersect(int32 *restrict, int32 *restrict);
-static int32 distance_point_segment(int32, int32, int32 *restrict);
+static bool segments_intersect(int32 *restrict line0, int32 *restrict line1);
+static int32 distance_point_segment(int32 px, int32 py, int32 *restrict);
 
 int32
 segments_distance(int32 *restrict line0, int32 *restrict line1){

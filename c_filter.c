@@ -35,7 +35,8 @@ static int32 hh;
 static int32 nthreads;
 static int32 matrix_size;
 
-void filter(floaty *restrict, floaty *restrict, floaty *restrict, int32, int32);
+void filter(floaty *restrict input0, floaty *restrict output0,
+            floaty *restrict weights0, int32 hh0, int32 nthreads0);
 
 typedef struct Slice {
     pthread_mutex_t *done_mutex;

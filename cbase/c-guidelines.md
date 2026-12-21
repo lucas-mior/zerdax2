@@ -305,6 +305,8 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
   * `realloc2` does overflow check internally.
   * `free2` already checks if the passed pointer is NULL. Never guard a call to
     free2 solely with a NULL check.
+    + Note: the same applies to memcpy64/memset64/memmove64. If size (3rd
+      argument) is zero, the function simply returns.
   * When freeing a null-terminated string whose length is not tracked, use
     `free2(pointer, opt_strlen32(pointer) + 1)`, not
     `free2(pointer, strlen32(pointer) + 1)`. `strlen32` requires a non-NULL
@@ -610,7 +612,8 @@ parameters or arguments on the same line. If they span lines, put each one
 alone on its line. This includes a string and its `<string>_len`, a value and
 `LENGTH(value)`, and a string with `opt_strlen32(string)` or
 `strlen32(string)`. The same layout rule applies to other related names, such
-as `items`/`nitems`, `axis_x`/`axis_y`, and `box_width`/`box_height`.
+as `items`/`nitems`, `axis_x`/`axis_y`, `box_width`/`box_height`, `upper` and
+`lower`, etc.
 
 ### Public name/path APIs with optional explicit lengths
 
@@ -1381,6 +1384,21 @@ s = (StructType){0};
   - and yeah, sometimes error propagation from low level functions is
     unavoidable, but generally try to avoid it.
 
+### Array limits and INT32_MAX
+We have a generic array in cbase which has int32 length and capacity. Users
+must never check if they are near this bound. Instead, they must assume that
+they never get there. To do that, they use a check at high level APIs, for
+instance:
+- Not allowing file/string inputs larger than INT32_MAX
+- Not allowing more than INT32/2 arguments
+- Use lower bounds for specific applications
+This makes overflows impossible on release and easy to catch while debugging.
+If some extremelly specific array *really* needs more than INT32_MAX items, then
+it is a specialized data structure and the generic array is not to be used. This
+is extremelly rare (I never need more than 2 billion of items in an array). The
+only use case I can even conceive are large audio/video files or neural
+networks.
+
 - Functions that cannot fail should not return an error value.
 
 - Functions that return an index, count, length, file descriptor, or another
@@ -1634,6 +1652,8 @@ use_discrete_tree =
   - `ASSERT_NULL(pointer)`
   - `ASSERT_EQ(value1, value2)`
   - `ASSERT_NE(value1, value2)`
+  - `ASSERT_EQ_ENUM(value, ENUM_CONSTANT)` for ordinary XEnums
+  - `ASSERT_NE_ENUM(value, ENUM_CONSTANT)` for ordinary XEnums
   - `ASSERT_EQ(string, string_len, other_string)`
   - `ASSERT_EQ(string, string_len, other_string, other_len)`
   - `ASSERT_LT(value, constant expression)`
@@ -1759,6 +1779,16 @@ use_discrete_tree =
   instead of `ASSERT_GE(value, 0); ASSERT_LE(value, max);`
 - Prefer `ASSERT_BETWEEN(value, 0, SIZE - 1);`
   instead of `ASSERT_GE(value, 0); ASSERT_LT(value, SIZE):`
+- Lots of functions receive the pair `char *string, int32 string_len`. Sometimes
+  we want to assert that the pair is consistent. Use:
+  ```c
+  ASSERT_STR(string);
+  ```
+  which is more or less equivalent to:
+  ```c
+  ASSERT(color_len >= 0);
+  ASSERT(color || color_len <= 0);
+  ```
 
 ## Modules
 - Define internal functions as `static`.
@@ -2175,6 +2205,8 @@ code. Some good, allowed abbreviations are:
 - parameter -> param
 - reference -> ref
 - configuration -> config
+- source -> src
+- destination -> dst
 
 ### Not abbreviate:
 - color -> color (not col)

@@ -52,6 +52,7 @@ uint64 rapidhash(void *, int64);
 int64 ceil64(double);
 int64 floor64(double);
 int64 round64(double);
+int32 compare_double(void *left, void *right);
 
 int fdtruncate64(int32, int64);
 
@@ -382,12 +383,12 @@ is_xdigit(int32 c) {
 
 INLINE bool32
 is_print(int32 c) {
-    return (c >= 0x20) && (c <= 0x7e);
+    return BETWEEN(c, 0x20, 0x7e);
 }
 
 INLINE bool32
 is_graph(int32 c) {
-    return (c >= 0x21) && (c <= 0x7e);
+    return BETWEEN(c, 0x21, 0x7e);
 }
 
 INLINE bool32
@@ -595,9 +596,10 @@ strequal2(char *a, int32 a_len, char *b, int32 b_len) {
     if (a_len != b_len) {
         return false;
     }
-    if (a_len == 0) {
+    if (a_len <= 0) {
         return true;
     }
+
     if (DEBUGGING) {
         if ((a == NULL) || (b == NULL)) {
             TRAP();
@@ -1029,6 +1031,8 @@ void generic_array_set_count(void *, int32);
     ARRAY_INIT((ARRAY), (COUNT));                                \
     ARRAY_SET_COUNT((ARRAY), (COUNT));                           \
 } while (0)
+#define ARRAY_ZERO(ARRAY)                                        \
+    memset64((ARRAY), 0, ARRAY_LEN(ARRAY)*SIZEOF(*(ARRAY)))
 #define ARRAY_CLEAR(ARRAY) do {                                  \
     if (ARRAY) {                                                 \
         ARRAY_HEADER(ARRAY)->count = 0;                          \
@@ -1045,7 +1049,8 @@ void generic_array_set_count(void *, int32);
 
 #define ARRAY_PUSH(ARRAY, ...)                                               \
     (((ARRAY) && ARRAY_HEADER(ARRAY)->count < ARRAY_HEADER(ARRAY)->cap       \
-      ? (ARRAY) : ((ARRAY) = generic_array_grow((ARRAY), SIZEOF(*(ARRAY)))), \
+      ? (ARRAY)                                                              \
+      : ((ARRAY) = generic_array_grow((ARRAY), SIZEOF(*(ARRAY)))),           \
      (ARRAY)[ARRAY_HEADER(ARRAY)->count++] = (__VA_ARGS__)))
 #define ARRAY_INIT(ARRAY, CAPACITY)                              \
     ((ARRAY) = generic_array_init((CAPACITY), SIZEOF(*(ARRAY))))
@@ -1066,6 +1071,7 @@ string_free(char **text, int32 text_len) {
     if (text == NULL) {
         return;
     }
+
     free2(*text, text_len + 1);
     *text = NULL;
     return;

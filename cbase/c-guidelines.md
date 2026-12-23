@@ -612,8 +612,10 @@ parameters or arguments on the same line. If they span lines, put each one
 alone on its line. This includes a string and its `<string>_len`, a value and
 `LENGTH(value)`, and a string with `opt_strlen32(string)` or
 `strlen32(string)`. The same layout rule applies to other related names, such
-as `items`/`nitems`, `axis_x`/`axis_y`, `box_width`/`box_height`, `upper` and
-`lower`, etc.
+as `items`/`nitems`, `axis_x`/`axis_y`, `box_width`/`box_height`,
+`start`/`stop`, `start`/`end`, `num`/`den`, `numerator`/`denominator`,
+`rtol`/`atol`, `nrows`/`ncols`, `upper` and `lower`, etc. These words may be
+part of longer names, such as `num_scale` and `den_scale`.
 
 ### Public name/path APIs with optional explicit lengths
 
@@ -1841,6 +1843,9 @@ static struct TestCase tests[] = {
 - To initialize a heap struct to zero, use `*my_struct = (MyStruct){0};`
   * Don't use `memset(my_struct, 0, SIZEOF(*my_struct));`
 - To initialize a heap array to zero, use `memset64`.
+- To zero the elements of a generic array (`ARRAY_PUSH`, `ARRAY_INIT_COUNT`,
+  ...), use `ARRAY_ZERO(array)`.
+  * Don't use `memset64(array, 0, ARRAY_LEN(array)*SIZEOF(*array));`
 - Try to keep the scope of variables reduced. Use of artificial blocks is
   sometimes useful:
   ```c
@@ -2129,9 +2134,9 @@ int main(void) {
 
 ## libc functions
 In general, avoid using libc functions.  In particular, never use any function
-listed in `functions_never_use.txt`; Functions listed in
-`functions_allowed_cbase_only.txt` may be used (only to write a wrapper for it)
-in `cbase/`, but not in any project main code (use the wrapper instead).
+forbidden by `csanecheck`'s `API-NEVER` list; functions in `API-CBASE-ONLY` may
+be used (only to write a wrapper for it) in `cbase/`, but not in any project
+main code (use the wrapper instead).
 
 ## Missing cases
 
@@ -2218,7 +2223,70 @@ code. Some good, allowed abbreviations are:
 ### Not abbreviate:
 - color -> color (not col)
 
-## More on if conditions
+## if status negative patterns
+1. Try to fit the entire if condition with the status assignment, function call
+   and comparison in a single line, for instance:
+   ```c
+   // good
+   if ((status = some_function(arguments)) < 0) {
+       // handle error
+   }
+   ```
+2. If it does not fit, prefer to break at arguments, if possible:
+   ```c
+   // good
+   if ((status = some_function_long(argument1,
+                                    other1, other2, other3, other4)) < 0) {
+       // handle error
+   }
+   ```
+3. If the arguments or the ` < 0) {` part does not fit that way, break at the
+   assignment too:
+   ```c
+   // bad
+   if ((status = some_function_is_very_long(argument_too_long_wont_fit_here,
+                                            other1, other2, other3, other4))
+           < 0) {
+       // handle error
+   }
+
+   // good
+   if ((status =
+           some_function_is_very_long(argument_too_long_wont_fit_here,
+                                      other1, other2, other3, other4)) < 0) {
+       // handle error
+   }
+
+   // good
+   if ((status =
+           some_function_is_very_long_still(argument_too_long_wont_fit_here,
+                                            other1, other2,
+                                            other3, other4)) < 0) {
+       // handle error
+   }
+   ```
+4. As a last resource, if it still does not fit, break before the comparator:
+   ```c
+   // bad
+   if ((status =
+           some_function_is_very_long_still(argument_too_long_wont_fit_here,
+                                            other_argument_too_long,
+                                            other_argument_too_long_long)) < 0) {
+       // handle error
+   }
+
+   // good (only because argument names and function name are too long, consider
+   //       reducing their names)
+   if ((status =
+           some_function_is_very_long_still(argument_too_long_wont_fit_here,
+                                            other_argument_too_long,
+                                            other_argument_too_long_long))
+           < 0) {
+       // handle error
+   }
+   ```
+
+Note: don't wrap unnecessarly:
 ```c
 // bad (the comparison fits in the previous line but the line is wrapped):
     if ((status = CY_OPTIONS_GET_FOR_GROUP(generic, "composite", name,
@@ -2232,4 +2300,36 @@ code. Some good, allowed abbreviations are:
                                            &integer)) < 0) {
         work();
     }
+```
+
+## Space after early returns
+After an early return if statement, if not followed by another one, add an empty
+line:
+```c
+// bad
+static void
+function(void *arg, int32 *value) {
+    if (arg == NULL) {
+        return;
+    }
+    if (value == NULL) {
+        return;
+    }
+    do_stuff(arg);
+    return;
+}
+
+// good
+static void
+function(void *arg, int32 *value) {
+    if (arg == NULL) {
+        return;
+    }
+    if (value == NULL) {
+        return;
+    }
+
+    do_stuff(arg);
+    return;
+}
 ```

@@ -303,10 +303,43 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
   * The wrappers above never fail: if out of memory, they exit the program. No
     need to check if they succeded or not.
   * `realloc2` does overflow check internally.
-  * `free2` already checks if the passed pointer is NULL. Never guard a call to
-    free2 solely with a NULL check.
+  * `free2` already checks internally if the passed pointer is NULL. Never guard
+    a call to free2 solely with a NULL check.
     + Note: the same applies to memcpy64/memset64/memmove64. If size (3rd
       argument) is zero, the function simply returns.
+    + Note: free2 is defined as:
+      ```c
+      #define free2(POINTER, SIZE_EXPR) free2_(POINTER, (int64)SIZE_EXPR)
+      ```
+      which means we don't need to cast the size expression to int64 at the call
+      site, unless for some weird reason the expression consists of 3 or more
+      terms which are int32 or other non-int64 integer. I can't imagine this
+      ever happening, because most free2 calls are like:
+      ```c
+      free2(pointer, count*SIZEOF(*pointer));
+      free2(pointer, nrows*ncols*SIZEOF(*pointer));
+      ```
+      and `SIZEOF` already returns a int64. So even in the second case, even if
+      nrows and ncols are int32, they can never overflow as int32 because the
+      (int64) cast at the macro expansion makes sure all the terms in the
+      multiplication get promoted to int64 before the multiplication happens.
+      In short:
+      ```c
+      // bad
+      free2(pointer, (int64)count*SIZEOF(*pointer));
+      // good
+      free2(pointer, count*SIZEOF(*pointer));
+
+      // bad
+      free2(pointer, (int64)nrows*ncols*SIZEOF(*pointer));
+      // good
+      free2(pointer, nrows*ncols*SIZEOF(*pointer));
+
+      // allowed if all 3 or more terms are int32. Never happened in my life.
+      free2(pointer, term*nrows*ncols);
+      ```
+      The checker reports `STYLE-FREE2-INT64-CAST`, or `STYLE-SIZEOF-INT64-CAST`
+      if a single name is cast right before `*SIZEOF`.
   * When freeing a null-terminated string whose length is not tracked, use
     `free2(pointer, opt_strlen32(pointer) + 1)`, not
     `free2(pointer, strlen32(pointer) + 1)`. `strlen32` requires a non-NULL
@@ -1661,8 +1694,8 @@ use_discrete_tree =
   - `ASSERT_NULL(pointer)`
   - `ASSERT_EQ(value1, value2)`
   - `ASSERT_NE(value1, value2)`
-  - `ASSERT_EQ_ENUM(value, ENUM_CONSTANT)` for ordinary XEnums
-  - `ASSERT_NE_ENUM(value, ENUM_CONSTANT)` for ordinary XEnums
+  - `ASSERT_EQ_ENUM(value, ENUM_CONSTANT)` for ordinary (non-bitflags) XEnums
+  - `ASSERT_NE_ENUM(value, ENUM_CONSTANT)` for ordinary (non-bitflags) XEnums
   - `ASSERT_EQ(string, string_len, other_string)`
   - `ASSERT_EQ(string, string_len, other_string, other_len)`
   - `ASSERT_LT(value, constant expression)`
@@ -1681,6 +1714,9 @@ use_discrete_tree =
     debugging. Don't use them for non-debugging assertions.
     + Assertions that must happen in non-debugging builds, must be explicit code
       with a clear error message, not an assertion macro.
+- Don't use `ASSERT(<value> == <other>)`, use `ASSERT_EQ` or `ASSERT_EQ_ENUM` or
+  `ASSERT_CLOSE`. Multiple equalities are allowed: `ASSERT(x == y && a == b)`.
+  Also allowed is `ASSERT(<value> == ENUM_NOT_CREATED_WITH_XENUMS)`.
 - Prefer the string forms of `ASSERT_EQ` rather than wrapping `STREQUAL`
   in `ASSERT`:
   ```c
@@ -2219,6 +2255,7 @@ code. Some good, allowed abbreviations are:
 - configuration -> config
 - source -> src
 - destination -> dst
+- documentation -> docs
 
 ### Not abbreviate:
 - color -> color (not col)

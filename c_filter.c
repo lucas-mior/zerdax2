@@ -244,7 +244,7 @@ hash_array(floaty *array) {
 static uint8
 image_sample(floaty value) {
     floaty result;
-    ASSERT(isfinite(value));
+    ASSERT_FINITE(value);
 
     if (value <= 0) {
         return 0;

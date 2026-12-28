@@ -158,13 +158,7 @@ filter(floaty *restrict input0, floaty *restrict output0,
     hh = hh0;
     matrix_size = WW*hh;
 
-    if (nthreads0 < 1) {
-        nthreads = 1;
-    } else if (nthreads0 > MAX_THREADS) {
-        nthreads = MAX_THREADS;
-    } else {
-        nthreads = nthreads0;
-    }
+    nthreads = CLAMP(nthreads0, 1, MAX_THREADS);
 
     range = hh / nthreads;
 
@@ -319,11 +313,7 @@ int32 main(int32 argc, char **argv) {
     clock_gettime(CLOCK_REALTIME, &t0);
 
     nthreads = (int32)sysconf(_SC_NPROCESSORS_ONLN);
-    if (nthreads < 1) {
-        nthreads = 1;
-    } else if (nthreads > MAX_THREADS) {
-        nthreads = MAX_THREADS;
-    }
+    nthreads = CLAMP(nthreads, 1, MAX_THREADS);
 
     for (int32 i = 0; i < nfilters; i += 1) {
         filter(input0, output0, weights0, hh0, nthreads);

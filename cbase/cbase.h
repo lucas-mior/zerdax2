@@ -4,12 +4,12 @@
 #if !defined(CBASE_H)
 #define CBASE_H
 
-#if !defined(DEBUGGING)
-#define DEBUGGING 0
-#endif
-
 #if !defined(TESTING)
 #define TESTING 0
+#endif
+
+#if !defined(DEBUGGING)
+#define DEBUGGING TESTING
 #endif
 
 #if !defined(ERROR_NOTIFY)
@@ -56,6 +56,7 @@ int32 ceil32(double);
 int32 floor32(double);
 int32 round32(double);
 int32 compare_double(void *left, void *right);
+double pow_int(double, int32);
 
 int fdtruncate64(int32, int64);
 

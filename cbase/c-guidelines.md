@@ -342,6 +342,8 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
       ```
       The checker reports `STYLE-FREE2-INT64-CAST`, or `STYLE-SIZEOF-INT64-CAST`
       if a single name is cast right before `*SIZEOF`.
+    + Note: The same applies to malloc2. The checker reports
+      `STYLE-MALLOC2-INT64-CAST`.
   * When freeing a null-terminated string whose length is not tracked, use
     `free2(pointer, opt_strlen32(pointer) + 1)`, not
     `free2(pointer, strlen32(pointer) + 1)`. `strlen32` requires a non-NULL
@@ -1720,14 +1722,16 @@ use_discrete_tree =
 - Don't use `ASSERT(<value> == <other>)`, use `ASSERT_EQ` or `ASSERT_EQ_ENUM` or
   `ASSERT_CLOSE`. Multiple equalities are allowed: `ASSERT(x == y && a == b)`.
   Also allowed is `ASSERT(<value> == ENUM_NOT_CREATED_WITH_XENUMS)`.
-- Prefer the string forms of `ASSERT_EQ` rather than wrapping `STREQUAL`
-  in `ASSERT`:
+- Use the string forms of `ASSERT_EQ` for direct `strequal` and `STREQUAL`
+  assertions.
   ```c
   // bad
+  ASSERT(strequal(string, other));
   ASSERT(STREQUAL(string, string_len, "string"));
   ASSERT(STREQUAL(string, string_len, other, other_len));
 
   // good
+  ASSERT_EQ(string, other);
   ASSERT_EQ(string, string_len, "string");
   ASSERT_EQ(string, string_len, other, other_len);
   ```
@@ -2409,4 +2413,24 @@ function(void *arg, int32 *value) {
   double x = CLAMP(variable,
                    very_very_long_lower_bound,
                    very_very_long_upper_bound);
+  ```
+- ASSERT_CLOSE with 3 arguments (`FMT-ASSERT-CLOSE-ARGS`)
+  ```c
+  // bad (it fits in a single line but it is unnecessarly wrapped)
+  ASSERT_CLOSE(value, expected,
+               1e-6);
+  // good
+  ASSERT_CLOSE(value, expected, 1e-6);
+
+  // bad (the tolerance is together with only the second argument)
+  ASSERT_CLOSE(very_very_very_very_long_value,
+               very_very_very_very_long_expected, 1e-6);
+
+  // good
+  ASSERT_CLOSE(very_very_very_very_long_value, very_very_very_very_long_expected,
+               1e-6);
+  // also good
+  ASSERT_CLOSE(very_very_very_very_long_value,
+               very_very_very_very_long_expected,
+               1e-6);
   ```
